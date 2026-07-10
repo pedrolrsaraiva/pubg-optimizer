@@ -3,9 +3,13 @@ name: Build
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -24,3 +28,16 @@ jobs:
           name: PUBG-Optimizer
           path: dist/PUBG Optimizer.exe
           if-no-files-found: error
+
+      - name: Attach executable to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for ($attempt = 1; $attempt -le 6; $attempt++) {
+            gh release view $env:GITHUB_REF_NAME 2>$null
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 5
+          }
+          gh release upload $env:GITHUB_REF_NAME 'dist/PUBG Optimizer.exe' --clobber
